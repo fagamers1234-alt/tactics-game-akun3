@@ -1,4 +1,13 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
+// Garda Senja — the Twilight Guard stands between the last village and the dark.
+// A turn-based tactics game played on a 10x8 grid: move your heroes into position,
+// then strike, each unit acting once per turn while the Shadows answer in kind.
+// The campaign runs across five maps, from the first skirmish at the village gate
+// to the final duel with the Shadow King on the fifth. Four heroes — knight,
+// archer, mage and healer — each bring a skill that changes how a fight unfolds.
+// This file is the entry point: run it with `node main.ts` and it copies the
+// static game under game/ plus the screenshots into the output directory and
+// writes dossier.json for the judge.
+ // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
 // screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
