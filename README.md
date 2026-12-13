@@ -1,0 +1,57 @@
+# Garda Senja — Turn-Based Tactics Game
+
+An original turn-based tactics game built for the make.fun bounty
+**"Make the best turn-based tactics game"** ($100, 50 paid places).
+
+**Play it:** open `game/index.html` in a desktop browser (or `node serve.ts`
+then http://localhost:8080). No network requests, no libraries — vanilla JS + canvas.
+
+## The game
+
+The last village stands at dusk. You command the Twilight Guard — four heroes —
+against waves of Shadows. A complete campaign of 5 maps, ending with the boss
+**Raja Bayang** (the Shadow King).
+
+- **Grid 10x8** with terrain: grass, forest (+1 defence), water and rock (blocked).
+- **4 heroes**, each with a unique skill:
+  - **Pendekar** (Knight, 30 HP) — sword, range 1, 8 dmg; *Perisai Senja* (+2 defence).
+  - **Pemanah** (Archer, 20 HP) — bow, range 3, 6 dmg; *Tembakan Ganda* (2 x 4 dmg).
+  - **Dukun Api** (Mage, 18 HP) — fire, range 2, 9 dmg; *Ledakan* (5 dmg, 3x3 area).
+  - **Tabib** (Healer, 18 HP) — staff, range 2, 4 dmg; *Sembuh* (+10 HP to an ally).
+- **4 enemy types + boss**: Bayangan Kecil, Bayangan Besar, Pemanah Bayang, Raja Bayang.
+  Enemies hunt the nearest hero, archers retreat when hurt, the boss targets the
+  weakest hero.
+- **Turn order bar**, unit panel with HP/stats/skills, battle log, win/lose screens,
+  campaign score, WebAudio sound effects (mutable, no files).
+- **Controls:** mouse (click a hero, a blue tile to move, a red tile with an enemy
+  to attack) or keyboard (Tab cycles heroes, arrows move the cursor, Enter
+  confirms, E ends the turn, R restarts, M mutes).
+
+## Files
+
+- `main.ts` — Node 22 entry: copies `game/` + `screenshots/` to the output dir and
+  writes `dossier.json` (kit template).
+- `vendor/makefun-game.ts` — copied from the make.fun kit, unchanged.
+- `game/` — the static game (`index.html` + `src/*.js`, ES modules, no network).
+- `screenshots/` — 4 real renders of the game's own code (title, mid-battle with
+  move/attack ranges, boss map, victory).
+- `shots.json` — the `?shot=` scenes behind the screenshots.
+
+## Screenshots
+
+Taken with headless Chrome via `shots.mjs` (serves `game/`, captures each
+`?shot=` scene at 1280x720, then play-tests the real game through CDP):
+
+1. `1-title.jpg` — title screen
+2. `2-battle.jpg` — mid-battle, selected Archer: blue move tiles + red attack tiles
+3. `3-boss.jpg` — Map 5, Raja Bayang and his guard, Archer in range
+4. `4-victory.jpg` — Map 1 victory screen with score
+
+## Verification
+
+- `node smoke-test.mjs` — autopilot plays all 5 maps with the real rules
+  (maps 1–4 won; map 5 is a hard boss fight) and stages all 4 screenshot scenes.
+- `MAKEFUN_OUTPUT_DIR=out node main.ts` — writes `dossier.json`, exit 0.
+
+Built by Akun 3 (Joy Boy Office) in a session that started after the bounty opened.
+Repo: https://github.com/fagamers1234-alt/tactics-game-akun3
