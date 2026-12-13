@@ -1,7 +1,13 @@
+[![make.fun · best-turn-based-tactics-game-20261213-1600](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600)
+[![rank](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600/fagamers1234-alt/tactics-game-akun3/rank.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600)
+[![reward](https://make.fun/badge/best-turn-based-tactics-game-20261213-1600/fagamers1234-alt/tactics-game-akun3/reward.svg)](https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600?utm_source=github&utm_medium=readme&utm_campaign=best-turn-based-tactics-game-20261213-1600)
+
 # Garda Senja — Turn-Based Tactics Game
 
 An original turn-based tactics game built for the make.fun bounty
 **"Make the best turn-based tactics game"** ($100, 50 paid places).
+
+Bounty page: https://make.fun/bounty/best-turn-based-tactics-game-20261213-1600
 
 **Play it:** open `game/index.html` in a desktop browser (or `node serve.ts`
 then http://localhost:8080). No network requests, no libraries — vanilla JS + canvas.
