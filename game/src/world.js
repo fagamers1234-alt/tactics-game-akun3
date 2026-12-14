@@ -135,15 +135,46 @@ export function moveUnit(state, unit, tx, ty) {
   return true;
 }
 
+// Flanking: attacking a foe that another ally also stands next to deals +2.
+// Positioning two heroes around one Shade is the core combo of the game.
+export function isFlanking(state, unit, target) {
+  return state.units.some((u) => u !== unit && u.side === unit.side
+    && manhattan(u.x, u.y, target.x, target.y) === 1);
+}
+
+// Damage forecast shown before you commit: base, flanking bonus, terrain and
+// shield defence, the kill check, and the counterattack you would eat back.
+export function forecastDamage(state, unit, target) {
+  const def = defOf(unit);
+  const flank = isFlanking(state, unit, target) ? 2 : 0;
+  const dealt = Math.max(1, def.dmg + flank - defenceOf(state, target));
+  const counter = target.hp > dealt && manhattan(unit.x, unit.y, target.x, target.y) <= defOf(target).range
+    ? Math.max(1, Math.ceil(defOf(target).dmg / 2) - defenceOf(state, unit)) : 0;
+  return { dealt, flank, counter, kills: dealt >= target.hp };
+}
+
 export function attackUnit(state, unit, target) {
   const def = defOf(unit);
   if (unit.acted) return false;
   if (manhattan(unit.x, unit.y, target.x, target.y) > def.range) return false;
   if (unit.side === target.side) return false;
-  damageUnit(state, target, def.dmg, defOf(unit).name);
+  const f = forecastDamage(state, unit, target);
+  if (f.flank) pushLog(state, `Flanked! ${def.name} strikes with an ally beside the foe (+2).`);
+  damageUnit(state, target, def.dmg + f.flank, def.name);
   unit.acted = true; unit.moved = true;
+  // Counterattack: a surviving defender in range answers at half damage, so
+  // walking the Healer into a brute has a price the forecast warns about.
+  if (target.hp > 0 && f.counter > 0 && state.units.includes(target)) {
+    damageUnit(state, unit, Math.ceil(defOf(target).dmg / 2), `${defOf(target).name} counter`);
+  }
   checkEnd(state);
   return true;
+}
+
+// Enemy intent: who each Shade will hunt next turn (nearest Guardian, the
+// Shadow King hunts the weakest). Drawn as a target marker over that hero.
+export function enemyIntent(state, enemy) {
+  return nearestPlayer(state, enemy, enemy.type === 'boss');
 }
 
 export function useSkill(state, unit, tx, ty) {
@@ -185,7 +216,7 @@ export function useSkill(state, unit, tx, ty) {
     const target = unitAt(state, tx, ty);
     if (!target || target.side !== 'player') return false;
     if (manhattan(unit.x, unit.y, tx, ty) > 2) return false;
-    const healed = Math.min(10, target.maxHp - target.hp);
+    const healed = Math.min(11, target.maxHp - target.hp);
     target.hp += healed;
     addFloater(state, target.x, target.y, `+${healed}`, '#4ade80');
     pushLog(state, `${def.name} mends ${defOf(target).name} +${healed} HP.`);
@@ -226,6 +257,14 @@ export function startPlayerPhase(state) {
     u.moved = false; u.acted = false;
     if (u.cooldown > 0) u.cooldown--;
     if (u.shield > 0) u.shield--;
+    // Village houses shelter a Guardian: +4 HP at the start of the round.
+    const t = TERRAIN[state.terrain[u.y][u.x]];
+    if (t.heal && u.hp < u.maxHp) {
+      const healed = Math.min(t.heal, u.maxHp - u.hp);
+      u.hp += healed;
+      addFloater(state, u.x, u.y, `+${healed}`, '#4ade80');
+      pushLog(state, `${defOf(u).name} rests in the village (+${healed} HP).`);
+    }
   }
   pushLog(state, `— Round ${state.round}: Guardian turn —`);
 }
@@ -261,6 +300,16 @@ function nearestPlayer(state, from, lowestHp) {
 function enemyAct(state, enemy) {
   const def = defOf(enemy);
   const isBoss = enemy.type === 'boss';
+  // Shadow King enrage: below half HP he novas every hero beside him for 4
+  // before acting, so surrounding the boss is a gamble, not a free flank.
+  if (isBoss && enemy.hp <= def.hp / 2) {
+    const beside = playersAlive(state).filter((p) => manhattan(enemy.x, enemy.y, p.x, p.y) <= 1);
+    if (beside.length) {
+      pushLog(state, 'The Shadow King enrages — shadow nova!');
+      for (const p of beside) damageUnit(state, p, 4, 'Shadow nova');
+      if (playersAlive(state).length === 0) return;
+    }
+  }
   const isArcher = enemy.type === 'darkarcher';
   const target = nearestPlayer(state, enemy, isBoss);
   if (!target) return;
