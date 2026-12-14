@@ -78,20 +78,22 @@ export function handleTileClick(state, x, y) {
     return ok;
   }
 
-  // Click an enemy: attack if in range.
-  if (clicked && clicked.side === 'enemy' && sel && !sel.acted) {
-    const def = defOf(sel);
-    const inRange = attackRangeTiles(state, sel).some((t) => t.x === x && t.y === y);
-    if (inRange) {
-      if (attackUnit(state, sel, clicked)) { beep(state, 'hit'); state.selectedId = null; return true; }
+  // Click an enemy: attack if the selected hero can reach it, otherwise
+  // inspect it — know your foe (trait, HP, who it hunts) before you commit.
+  if (clicked && clicked.side === 'enemy') {
+    if (sel && !sel.acted) {
+      const inRange = attackRangeTiles(state, sel).some((t) => t.x === x && t.y === y);
+      if (inRange && attackUnit(state, sel, clicked)) {
+        beep(state, 'hit'); state.selectedId = null; state.inspectId = null; return true;
+      }
     }
-    return false;
+    state.inspectId = clicked.id; state.selectedId = null; state.skillMode = null;
+    return true;
   }
 
   // Click own unit: select it (if it can still act).
   if (clicked && clicked.side === 'player') {
-    if (!clicked.acted) { state.selectedId = clicked.id; state.skillMode = null; return true; }
-    state.selectedId = clicked.id; state.skillMode = null; return true;
+    state.selectedId = clicked.id; state.skillMode = null; state.inspectId = null; return true;
   }
 
   // Click a tile: move the selected unit there if reachable.
