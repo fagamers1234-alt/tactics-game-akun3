@@ -24,9 +24,9 @@ against waves of Shadows. A complete campaign of 5 maps, ending with the boss
   - **Archer** (Archer, 20 HP) — bow, range 3, 6 dmg; *Tembakan Ganda* (2 x 4 dmg).
   - **Fire Mage** (Mage, 18 HP) — fire, range 2, 9 dmg; *Ledakan* (5 dmg, 3x3 area).
   - **Healer** (Healer, 18 HP) — staff, range 2, 4 dmg; *Sembuh* (+10 HP to an ally).
-- **4 enemy types + boss**: Shades Kecil, Shades Besar, Archer Bayang, Shadow King.
-  Enemies hunt the nearest hero, archers retreat when hurt, the boss targets the
-  weakest hero.
+- **6 enemy types**: Lesser/Greater Shade, Shade Archer, fast Dusk Wraith,
+  mending Shade Cultist, and the Shadow King boss. Enemies hunt the nearest
+  hero, archers retreat when hurt, the boss targets the weakest hero.
 - **Turn order bar**, unit panel with HP/stats/skills, battle log, win/lose screens,
   campaign score, WebAudio sound effects (mutable, no files).
 - **Controls:** mouse (click a hero, a blue tile to move, a red tile with an enemy
@@ -48,9 +48,9 @@ against waves of Shadows. A complete campaign of 5 maps, ending with the boss
 Taken with headless Chrome via `shots.mjs` (serves `game/`, captures each
 `?shot=` scene at 1280x720, then play-tests the real game through CDP):
 
-1. `1-title.jpg` — cover: mid-battle, Laras selected, cyan move + dashed-red attack range, forecast badge
-2. `2-battle.jpg` — Map 5, Shadow King and his guard, forecast + counter warning
-3. `3-boss.jpg` — Map 1 victory screen with score
+1. `1-title.jpg` — cover: Map 3 Shadow River mid-battle, level-3 heroes, bridges, hills, Senja Combo meter, forecast badge
+2. `2-battle.jpg` — Map 5 throne room: Shadow King, Wraith, Cultist, burn in the log, KO forecast
+3. `3-boss.jpg` — Map 1 cleared: 3-star rating, score, level-up
 4. `4-victory.jpg` — title screen with the four named heroes
 
 ## Verification
@@ -70,3 +70,20 @@ counterattacks at half damage, village healing (+4 HP/round), enemy intent
 markers, a Shadow King enrage nova, live damage forecast with kill/counter
 check, hero roster strip, and the battle screenshot as the cover. Autopilot
 now wins all 5 maps, ending in campaign victory.
+
+Revision (round 3, after rank 3,237/10,382 in round 2): a deeper game, not a
+reskin. **Senja Combo meter** — flanks (+20) and kills (+25) fill it; at 100
+the next hero skill is free (no cooldown) and deals +3. **Burning** — Ember
+Blast sets survivors alight for 2 damage a round. **High ground** — hills give
++1 defence and ranged units +1 damage/+1 range, with bridges over the Shadow
+River. **Two new enemies with new silhouettes**: the fast Dusk Wraith (move 3,
+cyan wings, dives on the back line) and the Shade Cultist (mends the horde
++5 HP a turn — kill it first). **Campaign growth**: heroes level up after every
+cleared map (+3 max HP, +1 damage, Lv badges on the board), **star ratings**
+(1-3) on every map clear, per-map story intros, click-to-inspect enemy panel
+(trait, HP, who it hunts), richer painted terrain (wildflowers, dusk light,
+bridge planks, hill banners). Screenshots are staged by playing the real
+campaign forward with the autopilot, so the cover shows Shadow River in round
+3 with level-3 heroes and a combo meter earned in play; the boss shot shows
+the throne room with Wraith, Cultist and burn in the log. Autopilot now wins
+all 5 maps, ending in campaign victory.
