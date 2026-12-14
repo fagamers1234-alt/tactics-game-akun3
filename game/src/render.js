@@ -1,7 +1,7 @@
 // Garda Senja — render: painted dusk battlefield, distinct hero silhouettes,
 // a range overlay that never hides the board. Canvas 1280x720, no assets.
 import { COLS, ROWS, TILE, BOARD_X, BOARD_Y, CANVAS_W, CANVAS_H, MAPS, TERRAIN } from './config.js';
-import { defOf, playersAlive, enemiesAlive, reachable, attackRangeTiles, selectedUnit, unitAt, forecastDamage, enemyIntent, manhattan } from './world.js';
+import { defOf, playersAlive, enemiesAlive, reachable, attackRangeTiles, selectedUnit, unitAt, forecastDamage, enemyIntent, manhattan, damageOf, rangeOf } from './world.js';
 
 const FONT = (px, bold) => `${bold ? 'bold ' : ''}${px}px system-ui, "DejaVu Sans", sans-serif`;
 const tileXY = (x, y) => ({ px: BOARD_X + x * TILE, py: BOARD_Y + y * TILE });
@@ -121,6 +121,25 @@ export function drawShadeFigure(ctx, type, cx, cy, s, def) {
     ctx.strokeStyle = '#f5f3ff'; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(1, -4); ctx.lineTo(21, -4); ctx.stroke();
   }
+  if (type === 'wraith') { // tattered cyan wings — the fast one reads instantly
+    ctx.fillStyle = 'rgba(56,189,248,0.55)';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 8, -8); ctx.quadraticCurveTo(side * 30, -22, side * 27, -2);
+      ctx.quadraticCurveTo(side * 20, -6, side * 24, 6);
+      ctx.quadraticCurveTo(side * 15, 0, side * 9, 8);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 1.6; ctx.stroke();
+  }
+  if (type === 'cultist') { // pink hood + mending orb
+    ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(0, top + 13, 12, Math.PI * 0.9, Math.PI * 2.1); ctx.stroke();
+    const orb = ctx.createRadialGradient(17, -8, 1, 17, -8, 9);
+    orb.addColorStop(0, '#fdf2f8'); orb.addColorStop(0.5, '#ec4899'); orb.addColorStop(1, 'rgba(219,39,119,0)');
+    ctx.fillStyle = orb; ctx.beginPath(); ctx.arc(17, -8, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillRect(15.6, -13, 2.8, 10); ctx.fillRect(12, -9.4, 10, 2.8);
+  }
   if (brute) { // claw arms
     ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 3;
     for (const side of [-1, 1]) {
@@ -239,17 +258,51 @@ function drawTopBar(ctx, state) {
 function drawTile(ctx, code, x, y, px, py) {
   const odd = (x + y) % 2 === 0;
   const g = ctx.createLinearGradient(px, py, px, py + TILE);
-  if (code === '~') { g.addColorStop(0, '#0ea5e9'); g.addColorStop(1, '#075985'); }
+  if (code === '~' || code === 'B') { g.addColorStop(0, '#0ea5e9'); g.addColorStop(1, '#075985'); }
   else if (code === '#') { g.addColorStop(0, '#78716c'); g.addColorStop(1, '#44403c'); }
   else if (code === 'F') { g.addColorStop(0, odd ? '#2e7d46' : '#286e3e'); g.addColorStop(1, '#1c4d2a'); }
   else if (code === 'V') { g.addColorStop(0, '#a16207'); g.addColorStop(1, '#713f12'); }
+  else if (code === 'H') { g.addColorStop(0, '#a3b86b'); g.addColorStop(1, '#6b7f3a'); }
   else { g.addColorStop(0, odd ? '#7cb342' : '#6da33a'); g.addColorStop(1, odd ? '#558b2f' : '#4c7a29'); }
   ctx.fillStyle = g; ctx.fillRect(px, py, TILE, TILE);
-  // grass blades / ground speckle
+  // warm dusk light pooling on the meadow + grass blades + wildflowers
+  if (code === '.' || code === 'H') {
+    const glow = ctx.createRadialGradient(px + 18 + hash(x, y, 21) * 28, py + 14, 2, px + 32, py + 32, 46);
+    glow.addColorStop(0, 'rgba(253,224,171,0.20)'); glow.addColorStop(1, 'rgba(253,224,171,0)');
+    ctx.fillStyle = glow; ctx.fillRect(px, py, TILE, TILE);
+  }
   ctx.strokeStyle = 'rgba(20,60,20,0.35)'; ctx.lineWidth = 1.4;
   for (let i = 0; i < 5; i++) {
     const gx = px + 6 + hash(x, y, i) * 52, gy = py + 10 + hash(y, x, i + 9) * 46;
     ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + 2, gy - 6); ctx.stroke();
+  }
+  if (code === '.') {
+    for (let i = 0; i < 3; i++) {
+      if (hash(x, y, 30 + i) < 0.45) continue;
+      ctx.fillStyle = ['#fda4af', '#fde68a', '#e9d5ff'][i];
+      ctx.beginPath(); ctx.arc(px + 8 + hash(x, y, 40 + i) * 48, py + 10 + hash(y, x, 50 + i) * 44, 2.1, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  if (code === 'H') { // hill mound with a little banner: high ground, take it
+    ctx.fillStyle = '#8a9a52';
+    ctx.beginPath(); ctx.ellipse(px + 32, py + 52, 30, 15, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#b7c77e';
+    ctx.beginPath(); ctx.ellipse(px + 32, py + 44, 21, 11, 0, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(px + 32, py + 42); ctx.lineTo(px + 32, py + 14); ctx.stroke();
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.moveTo(px + 32, py + 14); ctx.lineTo(px + 48, py + 19); ctx.lineTo(px + 32, py + 25); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fef9c3'; ctx.font = FONT(9.5, true); ctx.textAlign = 'right';
+    ctx.fillText('HIGH +1', px + TILE - 4, py + 12);
+  }
+  if (code === 'B') { // wooden bridge planks over the shadow river
+    ctx.fillStyle = '#92400e'; ctx.fillRect(px + 2, py + 12, TILE - 4, TILE - 24);
+    ctx.fillStyle = '#b45309';
+    for (let i = 0; i < 5; i++) ctx.fillRect(px + 5 + i * 12, py + 14, 9, TILE - 28);
+    ctx.strokeStyle = '#451a03'; ctx.lineWidth = 2;
+    ctx.strokeRect(px + 2, py + 12, TILE - 4, TILE - 24);
+    ctx.fillStyle = '#78350f';
+    for (const [bx, by] of [[6, 16], [54, 16], [6, 44], [54, 44]]) { ctx.beginPath(); ctx.arc(px + bx, py + by, 2.6, 0, Math.PI * 2); ctx.fill(); }
   }
   if (code === '~') {
     ctx.strokeStyle = 'rgba(224,242,254,0.8)'; ctx.lineWidth = 2.2;
@@ -371,7 +424,7 @@ function drawBoard(ctx, state, ui) {
     const { px, py } = tileXY(u.x, u.y);
     const cx = px + TILE / 2, cy = py + TILE / 2 + 6;
     const def = defOf(u), isSel = sel && sel.id === u.id;
-    const scale = u.type === 'boss' ? 1.28 : u.type === 'brute' ? 1.12 : 1;
+    const scale = u.type === 'boss' ? 1.42 : u.type === 'brute' ? 1.24 : u.side === 'player' ? 1.14 : 1.1;
     ctx.save();
     if (u.acted && u.side === 'player') ctx.globalAlpha = 0.55;
     // team ground ring
@@ -405,6 +458,26 @@ function drawBoard(ctx, state, ui) {
     ctx.fillRect(cx - bw / 2 + 1, py + 3, (bw - 2) * (u.hp / u.maxHp), 6);
     ctx.fillStyle = '#fff'; ctx.font = FONT(10.5, true); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(`${u.hp}/${u.maxHp}`, cx, py + 6.5);
+    // burning: a living flame over the Shade, with rounds left
+    if (u.burn > 0) {
+      const fx = px + 11, fy = py + 16;
+      const flame = ctx.createRadialGradient(fx, fy, 1, fx, fy, 10);
+      flame.addColorStop(0, '#fef08a'); flame.addColorStop(0.55, '#f97316'); flame.addColorStop(1, 'rgba(220,38,38,0)');
+      ctx.fillStyle = flame;
+      ctx.beginPath(); ctx.moveTo(fx, fy - 11);
+      ctx.quadraticCurveTo(fx + 7, fy, fx + 4, fy + 6);
+      ctx.quadraticCurveTo(fx, fy + 9, fx - 4, fy + 6);
+      ctx.quadraticCurveTo(fx - 7, fy, fx, fy - 11); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = FONT(9, true);
+      ctx.fillText(`${u.burn}`, fx, fy + 3);
+    }
+    // hero level badge — campaign growth you can see
+    if (u.side === 'player' && u.level > 1) {
+      ctx.fillStyle = '#b45309'; rr(ctx, px + 3, py + TILE - 17, 30, 14, 5); ctx.fill();
+      ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = FONT(9.5, true);
+      ctx.fillText(`Lv ${u.level}`, px + 18, py + TILE - 9.5);
+    }
     ctx.restore();
   }
 
@@ -429,8 +502,9 @@ function drawSidePanel(ctx, state, ui) {
   ctx.lineWidth = 2; ctx.strokeStyle = '#b45309'; ctx.stroke();
   ctx.textBaseline = 'alphabetic';
   const sel = selectedUnit(state);
+  const inspected = !sel ? state.units.find((u) => u.id === state.inspectId && u.side === 'enemy') : null;
   ctx.fillStyle = '#fbbf24'; ctx.font = FONT(13, true); ctx.textAlign = 'left';
-  ctx.fillText(sel ? 'SELECTED GUARDIAN' : 'HOW TO PLAY', X + 16, 100);
+  ctx.fillText(sel ? 'SELECTED GUARDIAN' : inspected ? 'ENEMY — KNOW YOUR FOE' : 'HOW TO PLAY', X + 16, 100);
 
   if (sel) {
     const def = defOf(sel);
@@ -442,7 +516,7 @@ function drawSidePanel(ctx, state, ui) {
     ctx.save(); ctx.beginPath(); ctx.arc(X + 50, 150, 32, 0, Math.PI * 2); ctx.clip();
     drawHeroFigure(ctx, sel.type, X + 50, 162, 1.15, def); ctx.restore();
     ctx.fillStyle = '#fff'; ctx.font = FONT(21, true);
-    ctx.fillText(def.name, X + 98, 138);
+    ctx.fillText(`${def.name}  Lv ${sel.level}`, X + 98, 138);
     ctx.fillStyle = '#fdba74'; ctx.font = FONT(13.5, false);
     const role = { knight: 'Front line — holds the bridge', archer: 'Long range — flanks from afar', mage: 'Area fire — punishes clusters', healer: 'Keeps the line alive' }[sel.type] || '';
     ctx.fillText(role, X + 98, 160);
@@ -452,7 +526,7 @@ function drawSidePanel(ctx, state, ui) {
     ctx.fillStyle = '#fff'; ctx.font = FONT(13, true);
     ctx.fillText(`HP ${sel.hp}/${sel.maxHp}`, X + 336, 181);
     // stat chips
-    const chips = [`Move ${def.move}`, `Range ${def.range}`, `Damage ${def.dmg}`,
+    const chips = [`Move ${def.move}`, `Range ${rangeOf(state, sel)}`, `Damage ${damageOf(state, sel)}`,
       `Defence +${(TERRAIN[state.terrain[sel.y]?.[sel.x]]?.def || 0) + (sel.shield > 0 ? 2 : 0)}`];
     let chipX = X + 16;
     ctx.font = FONT(13, true);
@@ -471,27 +545,51 @@ function drawSidePanel(ctx, state, ui) {
     const foes = enemiesAlive(state);
     const inRange = foes.filter((u) => manhattan(sel.x, sel.y, u.x, u.y) <= def.range)
       .sort((a, b) => (forecastDamage(state, sel, b).kills - forecastDamage(state, sel, a).kills) || (a.hp - b.hp));
-    const threats = foes.filter((u) => { const d = defOf(u); return manhattan(sel.x, sel.y, u.x, u.y) <= d.move + d.range; }).length;
+    const threats = foes.filter((u) => manhattan(sel.x, sel.y, u.x, u.y) <= defOf(u).move + rangeOf(state, u)).length;
     ctx.font = FONT(13.5, true);
     if (inRange.length) {
       const t = inRange[0], f = forecastDamage(state, sel, t);
       ctx.fillStyle = '#fca5a5';
-      ctx.fillText(`Forecast vs ${defOf(t).name}: deal ${f.dealt}${f.flank ? ' (flank +2)' : ''}${f.kills ? ' — KILL' : `, foe left ${t.hp - f.dealt}`}${f.counter ? `, counter -${f.counter}` : ', no counter'}`, X + 16, 292);
+      ctx.fillText(`Forecast vs ${defOf(t).name}: deal ${f.dealt}${f.flank ? ' (flank +2)' : ''}${f.high ? ' (high ground +1)' : ''}${f.kills ? ' — KILL' : `, foe left ${t.hp - f.dealt}`}${f.counter ? `, counter -${f.counter}` : ', no counter'}`, X + 16, 292);
     } else {
       ctx.fillStyle = '#86efac';
       ctx.fillText(`No foe in range — move on cyan tiles, then strike. Flank a foe (+2) with an ally beside it.`, X + 16, 292);
     }
     ctx.fillStyle = threats > 0 ? '#fca5a5' : '#86efac';
     ctx.fillText(`Enemies that can reach ${def.short} next turn: ${threats}${sel.acted ? '   •   already acted' : ''}`, X + 16, 314);
+  } else if (inspected) {
+    const def = defOf(inspected);
+    ctx.beginPath(); ctx.arc(X + 50, 150, 34, 0, Math.PI * 2);
+    ctx.fillStyle = '#2e1065'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#c4b5fd'; ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.arc(X + 50, 150, 32, 0, Math.PI * 2); ctx.clip();
+    drawShadeFigure(ctx, inspected.type, X + 50, 162, 1.15, def); ctx.restore();
+    ctx.fillStyle = '#fff'; ctx.font = FONT(21, true);
+    ctx.fillText(def.name, X + 98, 138);
+    ctx.fillStyle = '#fca5a5'; ctx.font = FONT(13.5, false);
+    ctx.fillText(def.trait || '', X + 98, 160);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(X + 98, 170, 230, 13);
+    ctx.fillStyle = inspected.hp / inspected.maxHp > 0.3 ? '#4ade80' : '#f87171';
+    ctx.fillRect(X + 99, 171, 228 * (inspected.hp / inspected.maxHp), 11);
+    ctx.fillStyle = '#fff'; ctx.font = FONT(13, true);
+    ctx.fillText(`HP ${inspected.hp}/${inspected.maxHp}`, X + 336, 181);
+    ctx.fillStyle = '#e2e8f0'; ctx.font = FONT(14, false);
+    ctx.fillText(`Move ${def.move}  •  Range ${def.range}  •  Damage ${def.dmg}${inspected.burn > 0 ? `  •  BURNING ${inspected.burn} round(s)` : ''}`, X + 16, 216);
+    const prey = enemyIntent(state, inspected);
+    ctx.fillStyle = '#fca5a5'; ctx.font = FONT(13.5, true);
+    if (prey) ctx.fillText(`It hunts ${defOf(prey).name} next turn — move them or shield them.`, X + 16, 244);
+    ctx.fillStyle = '#cbd5e1'; ctx.font = FONT(13.5, false);
+    ctx.fillText('Click a Guardian to plan the strike. Flank it (+2), burn it,', X + 16, 272);
+    ctx.fillText('or take the hill and shoot downhill (+1 damage, +1 range).', X + 16, 292);
   } else {
     ctx.fillStyle = '#e2e8f0'; ctx.font = FONT(14.5, false);
     const lines = [
       'Click a Guardian. Cyan tiles = move, dashed red = attack range,',
       'red ring = foe you can hit (badge shows forecast damage).',
-      'Flank: +2 damage when an ally stands beside your target.',
-      'Forest +1 defence. Village house +1 defence and +4 HP/round.',
-      'Surviving foes counterattack at half damage — check the forecast.',
-      'Red target marks show which hero each Shade hunts next turn.',
+      'Flank +2 and kills fill the Senja Combo: full = free skill +3.',
+      'Hill = high ground (+1 def, ranged +1 dmg/+1 range). Forest +1 def.',
+      'Village +4 HP/round. Ember Blast burns. Kill the Cultist first!',
+      'Click any Shade to inspect it. Red marks = who it hunts next.',
     ];
     lines.forEach((l, i) => ctx.fillText(l, X + 16, 130 + i * 24));
     const hov = state.hover;
@@ -503,13 +601,26 @@ function drawSidePanel(ctx, state, ui) {
   }
   for (const b of buttonsFor(state)) if (b.id === 'skill' || b.id === 'wait') drawButton(ctx, b, ui.hoverButton === b.id);
 
+  // Senja Combo meter: flanks + kills fill it; full = next skill free, +3.
+  ctx.fillStyle = state.comboReady ? '#fbbf24' : '#c4b5fd'; ctx.font = FONT(12, true); ctx.textAlign = 'left';
+  ctx.fillText(state.comboReady ? 'SENJA COMBO READY — next skill FREE +3!' : `SENJA COMBO ${state.combo}/100  (flank +20, kill +25)`, X + 16, 390);
+  rr(ctx, X + 16, 396, W - 32, 10, 5); ctx.fillStyle = '#1e293b'; ctx.fill();
+  if (state.combo > 0 || state.comboReady) {
+    const cw = (W - 32) * (state.comboReady ? 1 : state.combo / 100);
+    const cg = ctx.createLinearGradient(X + 16, 0, X + W - 16, 0);
+    cg.addColorStop(0, '#f97316'); cg.addColorStop(1, '#fbbf24');
+    rr(ctx, X + 16, 396, Math.max(10, cw), 10, 5); ctx.fillStyle = cg; ctx.fill();
+  }
+  ctx.strokeStyle = state.comboReady ? '#fbbf24' : '#475569'; ctx.lineWidth = 1.4;
+  rr(ctx, X + 16, 396, W - 32, 10, 5); ctx.stroke();
+
   // battle log
   ctx.fillStyle = '#fbbf24'; ctx.font = FONT(13, true); ctx.textAlign = 'left';
-  ctx.fillText('BATTLE LOG', X + 16, 402);
+  ctx.fillText('BATTLE LOG', X + 16, 424);
   ctx.strokeStyle = '#475569'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(X + 16, 410); ctx.lineTo(X + W - 16, 410); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(X + 16, 432); ctx.lineTo(X + W - 16, 432); ctx.stroke();
   ctx.fillStyle = '#e2e8f0'; ctx.font = FONT(12.5, false);
-  state.log.slice(-5).forEach((line, i) => ctx.fillText(line.slice(0, 74), X + 16, 430 + i * 19));
+  state.log.slice(-5).forEach((line, i) => ctx.fillText(line.slice(0, 74), X + 16, 450 + i * 17));
 
   // roster strip: every hero + foe count at a glance
   let rx = X + 16;
@@ -521,7 +632,7 @@ function drawSidePanel(ctx, state, ui) {
     drawHeroFigure(ctx, u.type, rx + 18, 556, 0.62, def);
     ctx.fillStyle = '#fff'; ctx.font = FONT(12, true); ctx.fillText(def.short, rx + 34, 550);
     ctx.fillStyle = u.hp / u.maxHp > 0.3 ? '#4ade80' : '#f87171'; ctx.font = FONT(11.5, true);
-    ctx.fillText(`${u.hp}/${u.maxHp}${u.acted ? ' done' : ''}`, rx + 34, 566);
+    ctx.fillText(`${u.hp}/${u.maxHp} Lv${u.level}${u.acted ? ' done' : ''}`, rx + 34, 566);
     rx += 104;
   }
   rr(ctx, rx, 532, 118, 40, 8); ctx.fillStyle = '#4c1d95'; ctx.fill();
@@ -581,9 +692,9 @@ function drawTitle(ctx, state) {
   });
   heroes.forEach(([, , sub], i) => { ctx.fillStyle = '#cbd5e1'; ctx.font = FONT(12.5, false); ctx.fillText(sub, 340 + i * 200, 398); });
   ctx.fillStyle = '#e2e8f0'; ctx.font = FONT(16.5, true);
-  ctx.fillText('5 campaign maps  •  flanking & counterattacks  •  damage forecast  •  final boss: the Shadow King', CANVAS_W / 2, 448);
+  ctx.fillText('5 campaign maps  •  Senja Combo  •  burning & high ground  •  heroes level up  •  boss: the Shadow King', CANVAS_W / 2, 448);
   ctx.font = FONT(14.5, false); ctx.fillStyle = '#cbd5e1';
-  ctx.fillText('Cyan tiles move, dashed red is attack range — clear every map. Keyboard: Tab, Enter, E, R, M.', CANVAS_W / 2, 476);
+  ctx.fillText('Flank and kill to fill the combo, kill the Cultist first, take the hill. Keyboard: Tab, Enter, E, R, M.', CANVAS_W / 2, 476);
   ctx.fillText('First Dusk  •  Whispering Forest  •  Shadow River  •  Stone Fortress  •  Throne of the Shadow King', CANVAS_W / 2, 502);
   for (const b of buttonsFor(state)) drawButton(ctx, b, false);
   ctx.fillStyle = '#e2e8f0'; ctx.font = FONT(13.5, false);
@@ -605,11 +716,13 @@ function drawEndOverlay(ctx, state, ui) {
     ctx.fillText('MAP CLEARED!', CANVAS_W / 2, 196);
     ctx.fillStyle = '#e2e8f0'; ctx.font = FONT(20, false);
     ctx.fillText(`${MAPS[state.mapIndex].name} stands safe at dusk.`, CANVAS_W / 2, 244);
-    ctx.fillStyle = '#fbbf24'; ctx.font = FONT(23, true);
-    ctx.fillText(`Map score ${state.mapScore}   •   Total ${state.totalScore}`, CANVAS_W / 2, 296);
+    ctx.fillStyle = '#fbbf24'; ctx.font = FONT(34, true);
+    ctx.fillText(`${'★'.repeat(state.stars)}${'☆'.repeat(3 - state.stars)}`, CANVAS_W / 2, 288);
+    ctx.font = FONT(23, true);
+    ctx.fillText(`Map score ${state.mapScore}   •   Total ${state.totalScore}`, CANVAS_W / 2, 322);
     ctx.fillStyle = '#cbd5e1'; ctx.font = FONT(16, false);
-    ctx.fillText(`Shades defeated ${state.mapKills}  •  Rounds ${state.round}  •  Heroes standing ${playersAlive(state).length}/4`, CANVAS_W / 2, 336);
-    ctx.fillText('Next map: new terrain, new Shades. Flank, forecast, survive.', CANVAS_W / 2, 376);
+    ctx.fillText(`Shades defeated ${state.mapKills}  •  Rounds ${state.round}  •  Heroes standing ${playersAlive(state).length}/4  •  Guard levelled up!`, CANVAS_W / 2, 350);
+    ctx.fillText('Next map: new terrain, new Shades. Flank, forecast, survive.', CANVAS_W / 2, 378);
     playersAlive(state).forEach((u, i) => drawHeroFigure(ctx, u.type, 520 + i * 80, 428, 1.05, defOf(u)));
   } else if (state.screen === 'campaign-win') {
     ctx.fillStyle = '#fbbf24'; ctx.font = FONT(42, true);
