@@ -70,31 +70,31 @@ function drawIcon(ctx, type, cx, cy, r) {
 export function buttonsFor(state) {
   const btns = [];
   if (state.screen === 'title') {
-    btns.push({ id: 'start', x: 440, y: 540, w: 400, h: 64, label: 'MULAI BERTEMPUR' });
+    btns.push({ id: 'start', x: 440, y: 540, w: 400, h: 64, label: 'START THE BATTLE' });
     return btns;
   }
   if (state.screen === 'victory') {
-    btns.push({ id: 'next', x: 440, y: 480, w: 400, h: 60, label: `LANJUT MAP ${state.mapIndex + 2}` });
-    btns.push({ id: 'restart', x: 440, y: 552, w: 400, h: 44, label: 'ULANGI MAP INI' });
+    btns.push({ id: 'next', x: 440, y: 480, w: 400, h: 60, label: `NEXT: MAP ${state.mapIndex + 2}` });
+    btns.push({ id: 'restart', x: 440, y: 552, w: 400, h: 44, label: 'REPLAY THIS MAP' });
     return btns;
   }
   if (state.screen === 'defeat') {
-    btns.push({ id: 'retry', x: 440, y: 480, w: 400, h: 60, label: 'COBA LAGI' });
+    btns.push({ id: 'retry', x: 440, y: 480, w: 400, h: 60, label: 'TRY AGAIN' });
     return btns;
   }
   if (state.screen === 'campaign-win') {
-    btns.push({ id: 'again', x: 440, y: 480, w: 400, h: 60, label: 'MAIN LAGI DARI MAP 1' });
+    btns.push({ id: 'again', x: 440, y: 480, w: 400, h: 60, label: 'PLAY AGAIN FROM MAP 1' });
     return btns;
   }
   // play screen
-  btns.push({ id: 'endturn', x: 24, y: 608, w: 190, h: 48, label: 'AKHIRI GILIRAN (E)' });
+  btns.push({ id: 'endturn', x: 24, y: 608, w: 190, h: 48, label: 'END TURN (E)' });
   btns.push({ id: 'restart', x: 228, y: 608, w: 150, h: 48, label: 'RESTART (R)' });
-  btns.push({ id: 'mute', x: 392, y: 608, w: 120, h: 48, label: state.muted ? 'SUARA: OFF' : 'SUARA: ON' });
+  btns.push({ id: 'mute', x: 392, y: 608, w: 120, h: 48, label: state.muted ? 'SOUND: OFF' : 'SOUND: ON' });
   const sel = selectedUnit(state);
   if (sel && state.phase === 'player' && !sel.acted) {
     const def = defOf(sel);
     btns.push({ id: 'skill', x: 700, y: 296, w: 268, h: 44, label: `${def.skillName}${sel.cooldown > 0 ? ` (${sel.cooldown})` : ''}`, disabled: sel.cooldown > 0 });
-    btns.push({ id: 'wait', x: 980, y: 296, w: 264, h: 44, label: 'TUNGGU' });
+    btns.push({ id: 'wait', x: 980, y: 296, w: 264, h: 44, label: 'WAIT' });
   }
   return btns;
 }
@@ -145,13 +145,13 @@ function drawTopBar(ctx, state) {
   const map = MAPS[state.mapIndex];
   ctx.fillStyle = '#e2e8f0';
   ctx.font = FONT(15, false);
-  ctx.fillText(`Map ${state.mapIndex + 1}/5 — ${map.name}  •  ${map.objective}  •  Ronde ${state.round}  •  Skor ${state.totalScore}`, 24, 48);
+  ctx.fillText(`Map ${state.mapIndex + 1}/5 — ${map.name}  •  ${map.objective}  •  Round ${state.round}  •  Score ${state.totalScore}`, 24, 48);
 
   // turn order bar (right side)
   const order = [...playersAlive(state), ...enemiesAlive(state)];
   const activeId = activeUnitId(state);
   ctx.fillStyle = '#94a3b8'; ctx.font = FONT(12, true); ctx.textAlign = 'left';
-  ctx.fillText('GILIRAN', 700, 14);
+  ctx.fillText('TURN ORDER', 700, 14);
   let x = 800;
   for (const u of order) {
     const def = defOf(u);
@@ -299,7 +299,7 @@ function drawSidePanel(ctx, state, ui) {
   rr(ctx, X, 76, W, 512, 12);
   ctx.fillStyle = 'rgba(2,6,23,0.72)'; ctx.fill();
   ctx.fillStyle = '#fbbf24'; ctx.font = FONT(14, true); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.fillText('UNIT TERPILIH', X + 16, 100);
+  ctx.fillText('SELECTED UNIT', X + 16, 100);
 
   const sel = selectedUnit(state);
   if (sel) {
@@ -312,7 +312,7 @@ function drawSidePanel(ctx, state, ui) {
     ctx.fillStyle = '#fff'; ctx.font = FONT(20, true);
     ctx.fillText(def.name, X + 100, 142);
     ctx.fillStyle = '#cbd5e1'; ctx.font = FONT(14, false);
-    const role = { knight: 'Ksatria garis depan', archer: 'Penembak jarak jauh', mage: 'Penyihir area', healer: 'Penyembuh sekutu' }[sel.type] || '';
+    const role = { knight: 'Front-line knight', archer: 'Long-range archer', mage: 'Area fire mage', healer: 'Ally healer' }[sel.type] || '';
     ctx.fillText(role, X + 100, 166);
     // HP bar
     ctx.fillStyle = '#0f172a'; ctx.fillRect(X + 100, 178, 220, 12);
@@ -322,19 +322,26 @@ function drawSidePanel(ctx, state, ui) {
     ctx.fillText(`HP ${sel.hp}/${sel.maxHp}`, X + 330, 189);
     // stats
     ctx.fillStyle = '#e2e8f0'; ctx.font = FONT(15, false);
-    ctx.fillText(`Gerak ${def.move}   Jangkauan ${def.range}   Damage ${def.dmg}   Pertahanan +${0}`, X + 16, 222);
+    ctx.fillText(`Move ${def.move}   Range ${def.range}   Damage ${def.dmg}   Terrain defence +${(TERRAIN[state.terrain[sel.y]?.[sel.x]]?.def || 0) + (sel.shield > 0 ? 2 : 0)}`, X + 16, 222);
     ctx.fillStyle = '#fbbf24'; ctx.font = FONT(14, true);
     ctx.fillText(`Skill: ${def.skillName}`, X + 16, 250);
     ctx.fillStyle = '#cbd5e1'; ctx.font = FONT(14, false);
     ctx.fillText(def.skillDesc, X + 16, 272);
-    if (sel.cooldown > 0) { ctx.fillStyle = '#f87171'; ctx.fillText(`Cooldown: ${sel.cooldown} ronde`, X + 16, 292); }
-    if (sel.shield > 0) { ctx.fillStyle = '#60a5fa'; ctx.fillText('Perisai aktif (+2 pertahanan)', X + 16, 292); }
-    if (sel.acted) { ctx.fillStyle = '#94a3b8'; ctx.fillText('Unit ini sudah beraksi ronde ini.', X + 16, 292); }
+    // Threat forecast: who this unit can hit now, who can reach it next turn.
+    const foes = enemiesAlive(state);
+    const dist = (u) => Math.abs(u.x - sel.x) + Math.abs(u.y - sel.y);
+    const targets = foes.filter((u) => dist(u) <= def.range).length;
+    const threats = foes.filter((u) => { const d = defOf(u); return dist(u) <= d.move + d.range; }).length;
+    ctx.fillStyle = threats > 0 ? '#fca5a5' : '#86efac'; ctx.font = FONT(14, true);
+    ctx.fillText(`Targets in range: ${targets}   •   Enemies that can reach ${def.name}: ${threats}`, X + 16, 292);
+    if (sel.cooldown > 0) { ctx.fillStyle = '#f87171'; ctx.fillText(`Cooldown: ${sel.cooldown} round(s)`, X + 430, 292); }
+    if (sel.shield > 0) { ctx.fillStyle = '#60a5fa'; ctx.fillText('Shield active', X + 430, 272); }
+    if (sel.acted) { ctx.fillStyle = '#94a3b8'; ctx.fillText('Already acted', X + 430, 272); }
   } else {
     ctx.fillStyle = '#cbd5e1'; ctx.font = FONT(15, false);
-    ctx.fillText('Klik unit Garda (biru) untuk memilihnya.', X + 16, 140);
-    ctx.fillText('Klik tile biru untuk bergerak, tile merah', X + 16, 164);
-    ctx.fillText('dengan musuh untuk menyerang.', X + 16, 188);
+    ctx.fillText('Click a Guardian unit to select it.', X + 16, 140);
+    ctx.fillText('Blue tiles: move. Red tiles with an enemy:', X + 16, 164);
+    ctx.fillText('attack. Forest gives +1 defence.', X + 16, 188);
     const hov = state.hover;
     if (hov) {
       const t = state.terrain[hov.y]?.[hov.x];
@@ -351,7 +358,7 @@ function drawSidePanel(ctx, state, ui) {
 
   // log
   ctx.fillStyle = '#fbbf24'; ctx.font = FONT(14, true);
-  ctx.fillText('LOG PERTEMPURAN', X + 16, 372);
+  ctx.fillText('BATTLE LOG', X + 16, 372);
   ctx.strokeStyle = '#334155'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(X + 16, 382); ctx.lineTo(X + W - 16, 382); ctx.stroke();
   ctx.fillStyle = '#e2e8f0'; ctx.font = FONT(13, false);
@@ -365,7 +372,7 @@ function drawSidePanel(ctx, state, ui) {
   ctx.fillStyle = '#7c2d12'; ctx.fill();
   ctx.fillStyle = '#fff'; ctx.font = FONT(14, true);
   const map = MAPS[state.mapIndex];
-  ctx.fillText(`Tujuan: ${map.objective} — Musuh tersisa: ${enemiesAlive(state).length}`, X + 28, 563);
+  ctx.fillText(`Objective: ${map.objective} — Enemies left: ${enemiesAlive(state).length}`, X + 28, 563);
   ctx.restore();
 }
 
@@ -380,13 +387,13 @@ function drawBottomBar(ctx, state, ui) {
     if (b.id === 'skill' || b.id === 'wait') drawButton(ctx, b, ui.hoverButton === b.id);
   }
   ctx.fillStyle = '#cbd5e1'; ctx.font = FONT(13, false); ctx.textAlign = 'left';
-  ctx.fillText('Mouse: klik unit / tile  •  Tab: ganti unit  •  Enter: pilih/konfirmasi  •  E: akhiri giliran  •  M: suara', 24, 676);
+  ctx.fillText('Mouse: click unit / tile  •  Tab: switch unit  •  Enter: select/confirm  •  E: end turn  •  M: sound', 24, 676);
   if (state.phase === 'enemy') {
     ctx.fillStyle = '#fbbf24'; ctx.font = FONT(16, true);
-    ctx.fillText('Giliran Bayangan...', 560, 634);
+    ctx.fillText('Shade turn...', 560, 634);
   } else if (state.skillMode) {
     ctx.fillStyle = '#fb923c'; ctx.font = FONT(16, true);
-    ctx.fillText('Pilih target skill (klik kanan / Esc untuk batal)', 560, 634);
+    ctx.fillText('Choose a skill target (right-click / Esc to cancel)', 560, 634);
   }
   ctx.restore();
 }
@@ -402,17 +409,17 @@ function drawTitle(ctx, state) {
   ctx.fillStyle = '#fbbf24'; ctx.font = FONT(84, true);
   ctx.fillText('GARDA SENJA', CANVAS_W / 2, 190);
   ctx.fillStyle = '#fdba74'; ctx.font = FONT(24, false);
-  ctx.fillText('Taktik turn-based: pertahankan desa terakhir dari gerombolan Bayangan', CANVAS_W / 2, 240);
+  ctx.fillText('Turn-based tactics: defend the last village from the Shade horde', CANVAS_W / 2, 240);
   ctx.fillStyle = '#e2e8f0'; ctx.font = FONT(18, false);
-  ctx.fillText('5 map kampanye  •  4 pahlawan unik  •  AI musuh  •  Bos terakhir: Raja Bayang', CANVAS_W / 2, 290);
+  ctx.fillText('5 campaign maps  •  4 unique heroes  •  enemy AI  •  final boss: the Shadow King', CANVAS_W / 2, 290);
   ctx.fillStyle = '#e2e8f0'; ctx.font = FONT(16, false);
-  ctx.fillText('Map 1 Senja Pertama  •  Map 2 Hutan Berbisik  •  Map 3 Sungai Bayang  •  Map 4 Benteng Batu  •  Map 5 Tahta Raja Bayang', CANVAS_W / 2, 330);
+  ctx.fillText('Map 1 First Dusk  •  Map 2 Whispering Forest  •  Map 3 Shadow River  •  Map 4 Stone Fortress  •  Map 5 Throne', CANVAS_W / 2, 330);
   ctx.fillStyle = '#94a3b8'; ctx.font = FONT(15, false);
-  ctx.fillText('Klik unit untuk memilih — tile biru = gerak, tile merah = serang — kalahkan semua musuh di tiap map.', CANVAS_W / 2, 380);
-  ctx.fillText('Keyboard: Tab ganti unit, Enter konfirmasi, E akhiri giliran, R restart, M suara.', CANVAS_W / 2, 408);
+  ctx.fillText('Click a unit to select it — blue tiles move, red tiles attack — clear every map.', CANVAS_W / 2, 380);
+  ctx.fillText('Keyboard: Tab switch unit, Enter confirm, E end turn, R restart, M sound.', CANVAS_W / 2, 408);
   for (const b of buttonsFor(state)) drawButton(ctx, b, false);
   ctx.fillStyle = '#cbd5e1'; ctx.font = FONT(14, false);
-  ctx.fillText('Game orisinal Akun 3 — Garda Senja — untuk bounty make.fun', CANVAS_W / 2, 640);
+  ctx.fillText('An original game by Akun 3 — Garda Senja — for the make.fun bounty', CANVAS_W / 2, 640);
   ctx.restore();
 }
 
@@ -425,30 +432,30 @@ function drawEndOverlay(ctx, state, ui) {
   ctx.textAlign = 'center';
   if (state.screen === 'victory') {
     ctx.fillStyle = '#4ade80'; ctx.font = FONT(44, true);
-    ctx.fillText('MAP SELESAI!', CANVAS_W / 2, 200);
+    ctx.fillText('MAP CLEARED!', CANVAS_W / 2, 200);
     ctx.fillStyle = '#e2e8f0'; ctx.font = FONT(20, false);
-    ctx.fillText(`${MAPS[state.mapIndex].name} berhasil dipertahankan.`, CANVAS_W / 2, 250);
+    ctx.fillText(`${MAPS[state.mapIndex].name} has been defended.`, CANVAS_W / 2, 250);
     ctx.fillStyle = '#fbbf24'; ctx.font = FONT(22, true);
-    ctx.fillText(`Skor map: ${state.mapScore}   •   Skor total: ${state.totalScore}`, CANVAS_W / 2, 300);
+    ctx.fillText(`Map score: ${state.mapScore}   •   Total score: ${state.totalScore}`, CANVAS_W / 2, 300);
     ctx.fillStyle = '#cbd5e1'; ctx.font = FONT(16, false);
-    ctx.fillText(`Musuh dikalahkan: ${state.mapKills}  •  Ronde: ${state.round}`, CANVAS_W / 2, 340);
-    ctx.fillText('Map berikutnya lebih berat — siapkan strategimu.', CANVAS_W / 2, 380);
+    ctx.fillText(`Enemies defeated: ${state.mapKills}  •  Rounds: ${state.round}`, CANVAS_W / 2, 340);
+    ctx.fillText('The next map is harder — plan your formation.', CANVAS_W / 2, 380);
   } else if (state.screen === 'campaign-win') {
     ctx.fillStyle = '#fbbf24'; ctx.font = FONT(40, true);
-    ctx.fillText('KEMENANGAN TOTAL!', CANVAS_W / 2, 200);
+    ctx.fillText('TOTAL VICTORY!', CANVAS_W / 2, 200);
     ctx.fillStyle = '#e2e8f0'; ctx.font = FONT(20, false);
-    ctx.fillText('Raja Bayang kalah. Desa terakhir selamat — senja kembali cerah.', CANVAS_W / 2, 250);
+    ctx.fillText('The Shadow King has fallen. The last village is safe — dusk is bright again.', CANVAS_W / 2, 250);
     ctx.fillStyle = '#fbbf24'; ctx.font = FONT(24, true);
-    ctx.fillText(`Skor total: ${state.totalScore}`, CANVAS_W / 2, 310);
+    ctx.fillText(`Total score: ${state.totalScore}`, CANVAS_W / 2, 310);
     ctx.fillStyle = '#cbd5e1'; ctx.font = FONT(16, false);
-    ctx.fillText(`Total musuh dikalahkan: ${state.kills}`, CANVAS_W / 2, 350);
+    ctx.fillText(`Total enemies defeated: ${state.kills}`, CANVAS_W / 2, 350);
   } else {
     ctx.fillStyle = '#f87171'; ctx.font = FONT(44, true);
-    ctx.fillText('DESA JATUH...', CANVAS_W / 2, 200);
+    ctx.fillText('THE VILLAGE HAS FALLEN...', CANVAS_W / 2, 200);
     ctx.fillStyle = '#e2e8f0'; ctx.font = FONT(20, false);
-    ctx.fillText('Semua Garda gugur. Bayangan menelan senja.', CANVAS_W / 2, 250);
+    ctx.fillText('Every Guardian has fallen. The Shades swallow the dusk.', CANVAS_W / 2, 250);
     ctx.fillStyle = '#cbd5e1'; ctx.font = FONT(16, false);
-    ctx.fillText('Atur ulang formasi dan coba lagi — hutan memberi +1 pertahanan.', CANVAS_W / 2, 300);
+    ctx.fillText('Reform your line and try again — forest gives +1 defence.', CANVAS_W / 2, 300);
   }
   for (const b of buttonsFor(state)) drawButton(ctx, b, ui.hoverButton === b.id);
   ctx.restore();
