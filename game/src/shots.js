@@ -41,13 +41,13 @@ function autopilotUnit(state, unit) {
   // Archer: double shot a target in range.
   if (unit.type === 'archer' && unit.cooldown === 0) {
     const inRange = foes.filter((f) => manhattan(unit.x, unit.y, f.x, f.y) <= 3);
-    if (inRange.length) { inRange.sort((a, b) => a.hp - b.hp); useSkill(state, unit, inRange[0].x, inRange[0].y); return; }
+    if (inRange.length) { inRange.sort((a, b) => (b.type === 'cultist') - (a.type === 'cultist') || a.hp - b.hp); useSkill(state, unit, inRange[0].x, inRange[0].y); return; }
   }
   // Attack if already in range.
   const inRange = foes.filter((f) => manhattan(unit.x, unit.y, f.x, f.y) <= def.range);
-  if (inRange.length) { inRange.sort((a, b) => a.hp - b.hp); attackUnit(state, unit, inRange[0]); return; }
+  if (inRange.length) { inRange.sort((a, b) => (b.type === 'cultist') - (a.type === 'cultist') || a.hp - b.hp); attackUnit(state, unit, inRange[0]); return; }
   // Move toward the nearest enemy, then attack if now in range.
-  const nearest = [...foes].sort((a, b) => manhattan(unit.x, unit.y, a.x, a.y) - manhattan(unit.x, unit.y, b.x, b.y))[0];
+  const nearest = [...foes].sort((a, b) => ((b.type === 'cultist') - (a.type === 'cultist')) * 3 + manhattan(unit.x, unit.y, a.x, a.y) - manhattan(unit.x, unit.y, b.x, b.y))[0];
   const reach = reachable(state, unit);
   let bestTile = null; let bestD = Infinity;
   for (const [k] of reach) {
@@ -90,6 +90,20 @@ function showcaseUnit(state) {
   return null;
 }
 
+// Play the real campaign forward: clear maps with the autopilot (heroes
+// level up, combo fills from real flanks/kills), then fight into the target
+// map. Every screenshot is a frame a real player would reach.
+function playCampaignTo(state, targetMap, roundsInto) {
+  for (let m = 0; m < targetMap; m++) {
+    loadMap(state, m);
+    let guard = 0;
+    while (state.screen === 'play' && guard++ < 120) autopilotRound(state);
+    if (state.screen === 'defeat') { loadMap(state, targetMap); return; }
+  }
+  loadMap(state, targetMap);
+  for (let r = 0; r < roundsInto && state.screen === 'play'; r++) autopilotRound(state);
+}
+
 export function stageShot(name, state) {
   state.floaters = [];
   if (name === 'start') {
@@ -97,12 +111,13 @@ export function stageShot(name, state) {
     return { screen: 'title' };
   }
   if (name === 'boss') {
-    loadMap(state, 4);
-    autopilotRound(state);
-    const show = showcaseUnit(state) || playersAlive(state).find((u) => u.type === 'archer') || playersAlive(state)[0];
+    // Real campaign: four maps cleared, Guard levelled, then two rounds
+    // into the throne room so the King and his court are in the fight.
+    playCampaignTo(state, 4, 2);
+    const show = showcaseUnit(state) || playersAlive(state).find((u) => u.type === 'mage') || playersAlive(state)[0];
     if (show) { state.selectedId = show.id; state.cursor = { x: show.x, y: show.y }; }
     state.floaters = [];
-    return { screen: 'play' };
+    return { screen: state.screen };
   }
   if (name === 'end') {
     loadMap(state, 0);
@@ -111,9 +126,10 @@ export function stageShot(name, state) {
     state.floaters = [];
     return { screen: state.screen };
   }
-  // 'play' (default): mid-battle on map 1 with ranges visible.
-  loadMap(state, 0);
-  for (let round = 0; round < 14; round++) {
+  // 'play' (cover): Shadow River mid-battle — bridges, hills, a Cultist to
+  // hunt, levelled heroes and a combo meter earned in the first two maps.
+  playCampaignTo(state, 2, 2);
+  for (let round = 0; round < 10 && state.screen === 'play'; round++) {
     const show = showcaseUnit(state);
     if (show) {
       state.selectedId = show.id;
@@ -121,7 +137,6 @@ export function stageShot(name, state) {
       state.floaters = [];
       return { screen: 'play' };
     }
-    if (state.screen !== 'play') break;
     autopilotRound(state);
   }
   const fallback = playersAlive(state)[0];
