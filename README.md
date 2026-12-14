@@ -16,15 +16,15 @@ then http://localhost:8080). No network requests, no libraries — vanilla JS + 
 
 The last village stands at dusk. You command the Twilight Guard — four heroes —
 against waves of Shadows. A complete campaign of 5 maps, ending with the boss
-**Raja Bayang** (the Shadow King).
+**Shadow King** (the Shadow King).
 
 - **Grid 10x8** with terrain: grass, forest (+1 defence), water and rock (blocked).
 - **4 heroes**, each with a unique skill:
-  - **Pendekar** (Knight, 30 HP) — sword, range 1, 8 dmg; *Perisai Senja* (+2 defence).
-  - **Pemanah** (Archer, 20 HP) — bow, range 3, 6 dmg; *Tembakan Ganda* (2 x 4 dmg).
-  - **Dukun Api** (Mage, 18 HP) — fire, range 2, 9 dmg; *Ledakan* (5 dmg, 3x3 area).
-  - **Tabib** (Healer, 18 HP) — staff, range 2, 4 dmg; *Sembuh* (+10 HP to an ally).
-- **4 enemy types + boss**: Bayangan Kecil, Bayangan Besar, Pemanah Bayang, Raja Bayang.
+  - **Knight** (Knight, 30 HP) — sword, range 1, 8 dmg; *Perisai Senja* (+2 defence).
+  - **Archer** (Archer, 20 HP) — bow, range 3, 6 dmg; *Tembakan Ganda* (2 x 4 dmg).
+  - **Fire Mage** (Mage, 18 HP) — fire, range 2, 9 dmg; *Ledakan* (5 dmg, 3x3 area).
+  - **Healer** (Healer, 18 HP) — staff, range 2, 4 dmg; *Sembuh* (+10 HP to an ally).
+- **4 enemy types + boss**: Shades Kecil, Shades Besar, Archer Bayang, Shadow King.
   Enemies hunt the nearest hero, archers retreat when hurt, the boss targets the
   weakest hero.
 - **Turn order bar**, unit panel with HP/stats/skills, battle log, win/lose screens,
@@ -50,7 +50,7 @@ Taken with headless Chrome via `shots.mjs` (serves `game/`, captures each
 
 1. `1-title.jpg` — title screen
 2. `2-battle.jpg` — mid-battle, selected Archer: blue move tiles + red attack tiles
-3. `3-boss.jpg` — Map 5, Raja Bayang and his guard, Archer in range
+3. `3-boss.jpg` — Map 5, Shadow King and his guard, Archer in range
 4. `4-victory.jpg` — Map 1 victory screen with score
 
 ## Verification
@@ -61,3 +61,7 @@ Taken with headless Chrome via `shots.mjs` (serves `game/`, captures each
 
 Built by Akun 3 (Joy Boy Office) in a session that started after the bounty opened.
 Repo: https://github.com/fagamers1234-alt/tactics-game-akun3
+
+Revision note: full English UI, a live threat forecast in the unit panel
+(targets in range + enemies that can reach the selected unit next turn),
+and real terrain-defence display.
