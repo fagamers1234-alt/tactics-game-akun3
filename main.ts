@@ -1,9 +1,11 @@
 // Garda Senja — the Twilight Guard stands between the last village and the dark.
-// A turn-based tactics game played on a 10x8 grid: move your heroes into position,
-// then strike, each unit acting once per turn while the Shadows answer in kind.
-// The campaign runs across five maps, from the first skirmish at the village gate
-// to the final duel with the Shadow King on the fifth. Four heroes — knight,
-// archer, mage and healer — each bring a skill that changes how a fight unfolds.
+// A turn-based tactics game on a 10x8 grid across five campaign maps: flank and
+// kill to fill the Senja Combo (a full meter makes the next skill free, +3),
+// take the hill for high ground, cross the bridges, burn clusters with Ember
+// Blast, kill the mending Cultist before the horde regrows, and outrun the
+// Dusk Wraith. Heroes level up between maps, every clear earns 1-3 stars, and
+// the Shadow King enrages below half HP. Four named heroes — Sena, Laras,
+// Bara, Sari — each with a skill that combos with the others.
 // This file is the entry point: run it with `node main.ts` and it copies the
 // static game under game/ plus the screenshots into the output directory and
 // writes dossier.json for the judge.
