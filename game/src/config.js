@@ -8,28 +8,32 @@ export const BOARD_Y = 76;
 export const CANVAS_W = 1280;
 export const CANVAS_H = 720;
 
-// Terrain codes in map strings: '.' grass, 'F' forest (+1 defence), '~' water (blocked), '#' rock (blocked)
+// Terrain codes: '.' meadow, 'F' forest (+1 def), 'V' village house (+1 def, heals
+// a Guardian +4 HP at round start), '~' river (blocked), '#' rock (blocked).
 export const TERRAIN = {
-  '.': { name: 'Grass', pass: true, def: 0 },
+  '.': { name: 'Meadow', pass: true, def: 0 },
   F: { name: 'Forest', pass: true, def: 1 },
-  '~': { name: 'Water', pass: false, def: 0 },
+  V: { name: 'Village', pass: true, def: 1, heal: 4 },
+  '~': { name: 'River', pass: false, def: 0 },
   '#': { name: 'Rock', pass: false, def: 0 },
 };
 
-// Player unit types: hp, move, range, damage, skill, colour, glyph.
+// The four named Guardians of the last village. Each skill combos with another
+// hero: shield the Knight, flank with the Archer, blast a cluster, mend the line.
 export const PLAYER_TYPES = {
-  knight: { name: 'Knight', hp: 30, move: 3, range: 1, dmg: 8, skill: 'shield', skillName: 'Dusk Shield', skillDesc: '+2 defence for 1 round', cooldown: 3, color: '#2563eb', glyph: '⚔' },
-  archer: { name: 'Archer', hp: 20, move: 3, range: 3, dmg: 6, skill: 'double', skillName: 'Double Shot', skillDesc: '2 arrows, 4 dmg each', cooldown: 2, color: '#059669', glyph: '🏹' },
-  mage: { name: 'Fire Mage', hp: 18, move: 2, range: 2, dmg: 9, skill: 'blast', skillName: 'Blast', skillDesc: '5 dmg in a 3x3 area (range 3)', cooldown: 3, color: '#dc2626', glyph: '🔥' },
-  healer: { name: 'Healer', hp: 18, move: 3, range: 2, dmg: 4, skill: 'heal', skillName: 'Mend', skillDesc: '+10 HP to an ally (range 2)', cooldown: 2, color: '#d97706', glyph: '✚' },
+  knight: { name: 'Sena the Knight', short: 'Sena', hp: 32, move: 3, range: 1, dmg: 8, skill: 'shield', skillName: 'Dusk Shield', skillDesc: '+2 defence for 1 round', cooldown: 3, color: '#2563eb', cloak: '#1d4ed8', skin: '#f2c79b', hair: '#3b2f2f' },
+  archer: { name: 'Laras the Archer', short: 'Laras', hp: 21, move: 3, range: 3, dmg: 6, skill: 'double', skillName: 'Double Shot', skillDesc: '2 arrows, 4 dmg each', cooldown: 2, color: '#059669', cloak: '#047857', skin: '#e8b088', hair: '#14532d' },
+  mage: { name: 'Bara the Fire Mage', short: 'Bara', hp: 19, move: 2, range: 2, dmg: 9, skill: 'blast', skillName: 'Ember Blast', skillDesc: '5 dmg in a 3x3 area (range 3)', cooldown: 3, color: '#dc2626', cloak: '#991b1b', skin: '#c98a5e', hair: '#7c2d12' },
+  healer: { name: 'Sari the Healer', short: 'Sari', hp: 19, move: 3, range: 2, dmg: 4, skill: 'heal', skillName: 'Mend', skillDesc: '+11 HP to an ally (range 2)', cooldown: 2, color: '#d97706', cloak: '#b45309', skin: '#f6d2ae', hair: '#92400e' },
 };
 
 // Enemy types.
 export const ENEMY_TYPES = {
-  shade: { name: 'Lesser Shade', hp: 10, move: 2, range: 1, dmg: 4, color: '#7c3aed', glyph: '◉' },
-  brute: { name: 'Greater Shade', hp: 20, move: 2, range: 1, dmg: 7, color: '#5b21b6', glyph: '⬢' },
-  darkarcher: { name: 'Shade Archer', hp: 12, move: 2, range: 3, dmg: 5, color: '#6d28d9', glyph: '➶' },
-  boss: { name: 'Shadow King', hp: 40, move: 2, range: 2, dmg: 9, color: '#111827', glyph: '♛' },
+  shade: { name: 'Lesser Shade', short: 'Shade', hp: 10, move: 2, range: 1, dmg: 4, color: '#7c3aed' },
+  brute: { name: 'Greater Shade', short: 'Greater', hp: 20, move: 2, range: 1, dmg: 7, color: '#5b21b6' },
+  darkarcher: { name: 'Shade Archer', short: 'S.Archer', hp: 12, move: 2, range: 3, dmg: 5, color: '#6d28d9' },
+  // Boss enrages below half HP: +2 damage and a 3x3 shadow nova every other round.
+  boss: { name: 'Shadow King', short: 'KING', hp: 32, move: 2, range: 2, dmg: 7, color: '#111827' },
 };
 
 const P = (type, x, y) => ({ type, side: 'player', x, y });
@@ -43,9 +47,9 @@ export const MAPS = [
       '..F....F..',
       '..........',
       '....~~....',
-      '....~~....',
+      '.V..~~..V.',
       '..........',
-      '..F....F..',
+      '..F.V..F..',
       '..........',
     ],
     players: [P('knight', 4, 7), P('archer', 2, 7), P('mage', 6, 7), P('healer', 5, 6)],
@@ -61,7 +65,7 @@ export const MAPS = [
       '....~~....',
       '...F..F...',
       '.FF...FF..',
-      '....F.....',
+      '..V.F...V.',
     ],
     players: [P('knight', 4, 7), P('archer', 2, 7), P('mage', 6, 7), P('healer', 5, 6)],
     enemies: [E('shade', 3, 1), E('shade', 6, 2), E('brute', 4, 0), E('darkarcher', 7, 1), E('brute', 1, 1)],
@@ -72,7 +76,7 @@ export const MAPS = [
       '..........',
       '...~~~~...',
       '...~~~~...',
-      '..........',
+      '..V....V..',
       '..........',
       '...~~~~...',
       '...~~~~...',
@@ -86,10 +90,10 @@ export const MAPS = [
     terrain: [
       '....##....',
       '..#....#..',
-      '..........',
+      '.V........',
       '...####...',
       '...####...',
-      '..........',
+      '........V.',
       '..#....#..',
       '....##....',
     ],
@@ -109,6 +113,6 @@ export const MAPS = [
       '..........',
     ],
     players: [P('knight', 4, 7), P('archer', 2, 7), P('mage', 6, 7), P('healer', 5, 6)],
-    enemies: [E('boss', 4, 1), E('brute', 2, 2), E('brute', 6, 2), E('darkarcher', 1, 1), E('darkarcher', 8, 1), E('shade', 3, 0)],
+    enemies: [E('boss', 4, 1), E('brute', 2, 2), E('shade', 6, 2), E('darkarcher', 1, 1), E('darkarcher', 8, 1)],
   },
 ];
