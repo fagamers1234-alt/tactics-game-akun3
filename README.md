@@ -48,10 +48,10 @@ against waves of Shadows. A complete campaign of 5 maps, ending with the boss
 Taken with headless Chrome via `shots.mjs` (serves `game/`, captures each
 `?shot=` scene at 1280x720, then play-tests the real game through CDP):
 
-1. `1-title.jpg` — title screen
-2. `2-battle.jpg` — mid-battle, selected Archer: blue move tiles + red attack tiles
-3. `3-boss.jpg` — Map 5, Shadow King and his guard, Archer in range
-4. `4-victory.jpg` — Map 1 victory screen with score
+1. `1-title.jpg` — cover: mid-battle, Laras selected, cyan move + dashed-red attack range, forecast badge
+2. `2-battle.jpg` — Map 5, Shadow King and his guard, forecast + counter warning
+3. `3-boss.jpg` — Map 1 victory screen with score
+4. `4-victory.jpg` — title screen with the four named heroes
 
 ## Verification
 
@@ -62,6 +62,11 @@ Taken with headless Chrome via `shots.mjs` (serves `game/`, captures each
 Built by Akun 3 (Joy Boy Office) in a session that started after the bounty opened.
 Repo: https://github.com/fagamers1234-alt/tactics-game-akun3
 
-Revision note: full English UI, a live threat forecast in the unit panel
-(targets in range + enemies that can reach the selected unit next turn),
-and real terrain-defence display.
+Revision (round 2): named heroes with distinct silhouettes (Sena, Laras, Bara,
+Sari), painted terrain with village houses, a range overlay that never hides
+the board (cyan move wash, dashed-red attack diamond, red ring + forecast
+badge on every foe you can hit), flanking (+2 with an ally beside the target),
+counterattacks at half damage, village healing (+4 HP/round), enemy intent
+markers, a Shadow King enrage nova, live damage forecast with kill/counter
+check, hero roster strip, and the battle screenshot as the cover. Autopilot
+now wins all 5 maps, ending in campaign victory.
