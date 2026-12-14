@@ -16,7 +16,7 @@ export function newCampaign(seed) {
     muted: false, mapScore: 0, roundsUsed: 0,
   };
   loadMap(state, 0);
-  pushLog(state, 'Garda Senja: desa terakhir menanti penjaganya.');
+  pushLog(state, 'Garda Senja: the last village awaits its guardians.');
   return state;
 }
 
@@ -116,9 +116,9 @@ export function damageUnit(state, target, rawDmg, sourceName) {
   const dmg = Math.max(1, rawDmg - defenceOf(state, target));
   target.hp = Math.max(0, target.hp - dmg);
   addFloater(state, target.x, target.y, `-${dmg}`, '#f87171');
-  pushLog(state, `${sourceName} menyerang ${defOf(target).name}: ${dmg} dmg.`);
+  pushLog(state, `${sourceName} hits ${defOf(target).name} for ${dmg} dmg.`);
   if (target.hp <= 0) {
-    pushLog(state, `${defOf(target).name} gugur!`);
+    pushLog(state, `${defOf(target).name} falls!`);
     state.units = state.units.filter((u) => u !== target);
     if (target.side === 'enemy') { state.kills++; state.mapKills++; }
     if (state.selectedId === target.id) state.selectedId = null;
@@ -131,7 +131,7 @@ export function moveUnit(state, unit, tx, ty) {
   const path = reach.get(`${tx},${ty}`);
   if (!path || unit.moved || unit.acted) return false;
   unit.x = tx; unit.y = ty; unit.moved = true;
-  pushLog(state, `${defOf(unit).name} bergerak ke (${tx + 1},${ty + 1}).`);
+  pushLog(state, `${defOf(unit).name} moves to (${tx + 1},${ty + 1}).`);
   return true;
 }
 
@@ -153,7 +153,7 @@ export function useSkill(state, unit, tx, ty) {
   if (skill === 'shield') {
     unit.shield = 1; unit.cooldown = def.cooldown; unit.acted = true; unit.moved = true;
     addFloater(state, unit.x, unit.y, 'PERISAI', '#93c5fd');
-    pushLog(state, `${def.name} memakai Perisai Senja (+2 pertahanan).`);
+    pushLog(state, `${def.name} raises Dusk Shield (+2 defence).`);
     return true;
   }
   if (skill === 'double') {
@@ -176,7 +176,7 @@ export function useSkill(state, unit, tx, ty) {
         hit++;
       }
     }
-    if (hit === 0) pushLog(state, `${def.name} meledakkan tanah kosong.`);
+    if (hit === 0) pushLog(state, `${def.name} blasts empty ground.`);
     unit.cooldown = def.cooldown; unit.acted = true; unit.moved = true;
     checkEnd(state);
     return true;
@@ -188,7 +188,7 @@ export function useSkill(state, unit, tx, ty) {
     const healed = Math.min(10, target.maxHp - target.hp);
     target.hp += healed;
     addFloater(state, target.x, target.y, `+${healed}`, '#4ade80');
-    pushLog(state, `${def.name} menyembuhkan ${defOf(target).name} +${healed} HP.`);
+    pushLog(state, `${def.name} mends ${defOf(target).name} +${healed} HP.`);
     unit.cooldown = def.cooldown; unit.acted = true; unit.moved = true;
     return true;
   }
@@ -198,7 +198,7 @@ export function useSkill(state, unit, tx, ty) {
 export function waitUnit(state, unit) {
   if (unit.acted) return false;
   unit.acted = true; unit.moved = true;
-  pushLog(state, `${defOf(unit).name} menunggu.`);
+  pushLog(state, `${defOf(unit).name} waits.`);
   return true;
 }
 
@@ -215,7 +215,7 @@ export function endPlayerPhase(state) {
   state.selectedId = null; state.skillMode = null;
   state.phase = 'enemy';
   state.enemyQueue = enemiesAlive(state).map((u) => u.id);
-  pushLog(state, `— Giliran Bayangan (ronde ${state.round}) —`);
+  pushLog(state, `— Shade turn (round ${state.round}) —`);
 }
 
 export function startPlayerPhase(state) {
@@ -227,7 +227,7 @@ export function startPlayerPhase(state) {
     if (u.cooldown > 0) u.cooldown--;
     if (u.shield > 0) u.shield--;
   }
-  pushLog(state, `— Ronde ${state.round}: giliran Garda —`);
+  pushLog(state, `— Round ${state.round}: Guardian turn —`);
 }
 
 // One enemy acts per call. Returns true when the enemy phase is finished.
@@ -283,7 +283,7 @@ function enemyAct(state, enemy) {
   }
   if (bestTile) {
     enemy.x = bestTile.x; enemy.y = bestTile.y;
-    pushLog(state, `${def.name} bergerak ke (${bestTile.x + 1},${bestTile.y + 1}).`);
+    pushLog(state, `${def.name} moves to (${bestTile.x + 1},${bestTile.y + 1}).`);
   }
   // Attack after moving, if now in range.
   const after = playersAlive(state).filter((p) => manhattan(enemy.x, enemy.y, p.x, p.y) <= def.range);
@@ -300,13 +300,13 @@ export function checkEnd(state) {
     const hpLeft = playersAlive(state).reduce((s, u) => s + u.hp, 0);
     state.mapScore = 500 + state.mapKills * 25 + hpLeft * 10 + Math.max(0, 200 - state.roundsUsed * 10);
     state.totalScore += state.mapScore;
-    pushLog(state, `Map ${state.mapIndex + 1} selesai! Skor map: ${state.mapScore}.`);
+    pushLog(state, `Map ${state.mapIndex + 1} cleared! Map score: ${state.mapScore}.`);
     state.screen = state.mapIndex + 1 >= MAPS.length ? 'campaign-win' : 'victory';
     state.phase = 'over';
     return;
   }
   if (playersAlive(state).length === 0) {
-    pushLog(state, 'Semua Garda gugur. Desa jatuh ke tangan bayangan.');
+    pushLog(state, 'Every Guardian has fallen. The village is lost.');
     state.screen = 'defeat';
     state.phase = 'over';
   }
