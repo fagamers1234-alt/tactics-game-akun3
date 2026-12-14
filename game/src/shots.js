@@ -8,9 +8,24 @@ function autopilotUnit(state, unit) {
   const def = defOf(unit);
   const foes = enemiesAlive(state);
   if (foes.length === 0) return;
+  // Wounded heroes fall back toward cover instead of feeding the Shades.
+  if (unit.type !== 'knight' && unit.hp < unit.maxHp * 0.35
+      && foes.some((f) => manhattan(unit.x, unit.y, f.x, f.y) <= 2)) {
+    const reach = reachable(state, unit);
+    let bestTile = null; let bestScore = -Infinity;
+    for (const [k] of reach) {
+      const [x, y] = k.split(',').map(Number);
+      const nearest = Math.min(...foes.map((f) => manhattan(x, y, f.x, f.y)));
+      const cover = state.terrain[y][x] === 'F' || state.terrain[y][x] === 'V' ? 2 : 0;
+      if (nearest + cover > bestScore) { bestScore = nearest + cover; bestTile = { x, y }; }
+    }
+    if (bestTile) moveUnit(state, unit, bestTile.x, bestTile.y);
+    if (!unit.acted) waitUnit(state, unit);
+    return;
+  }
   // Healer: heal a hurt ally in range first.
   if (unit.type === 'healer' && unit.cooldown === 0) {
-    const hurt = playersAlive(state).filter((p) => p !== unit && p.hp < p.maxHp * 0.6 && manhattan(unit.x, unit.y, p.x, p.y) <= 2);
+    const hurt = playersAlive(state).filter((p) => p !== unit && p.hp < p.maxHp * 0.75 && manhattan(unit.x, unit.y, p.x, p.y) <= 2);
     if (hurt.length) { hurt.sort((a, b) => a.hp - b.hp); useSkill(state, unit, hurt[0].x, hurt[0].y); return; }
   }
   // Mage: blast when it catches 2+ enemies.
